@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 import re
 
 from utils.asr.types import ASRSegment, ASRWord
+from utils.text.segment_parameters import SegmentParameterParser
 
 
 PAUSE_TAG_PATTERN = re.compile(
@@ -93,8 +94,11 @@ def _classify_square_tag(tag_text: str) -> Optional[ControlTag]:
 
     # Treat obvious prose-like bracket content as normal text instead of a
     # control tag. This keeps the special path focused on project syntax.
+    # Parameter tags such as [Alice|temperature:0.5] may contain these too.
     if any(ch in inner for ch in ".!?"):
-        return None
+        _, parameters = SegmentParameterParser.parse_tag_segments(inner)
+        if not parameters:
+            return None
 
     if inner.lower() in KNOWN_EVENT_SQUARE_TAGS:
         return ControlTag(text=tag_text, kind="event")

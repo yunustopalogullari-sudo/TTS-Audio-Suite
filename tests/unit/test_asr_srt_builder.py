@@ -222,3 +222,27 @@ def test_speaker_state_tags_consume_trailing_colon_for_alignment():
     assert "Jane.:" not in srt
     assert "Mark.:" not in srt
     assert all(evt["punct"] != ":" for evt in stats["punct"])
+
+
+def test_decimal_parameter_tag_is_a_control_tag():
+    text = "[Alice|temperature:0.5] Hello world."
+    profile = parse_tagged_text(text)
+
+    assert profile.word_count == 2
+    assert [tag.text for tag in profile.controls_for_anchor(0)] == ["[Alice|temperature:0.5]"]
+
+    words = [ASRWord(0.0, 0.4, "Hello"), ASRWord(0.4, 0.8, "world")]
+    srt = build_srt(
+        [ASRSegment(0.0, 0.8, "Hello world", words=words)],
+        mode="smart",
+        full_text=text,
+        dedupe_overlaps=False,
+    )
+    assert text in srt
+
+
+def test_prose_brackets_with_punctuation_stay_spoken_text():
+    profile = parse_tagged_text("[Wait. What?] Hello world.")
+
+    assert not profile.has_control_tags
+    assert profile.word_count == 4
